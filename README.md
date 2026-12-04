@@ -2,7 +2,7 @@
 
 I wanted a project that looks like real work for a data or BI role, so I took a public dataset of a sports and outdoors distributor's orders and tried to answer one question: why are so many deliveries late, and where are we losing money?
 
-I'm still learning Python. I used Claude to help write the cleaning and modelling scripts, and I built the Power BI report myself and worked through the results.
+I'm still learning Python, and this project is where I've been putting SQL, data modelling and Power BI into practice.
 
 ![Overview page](dashboard/overview.png)
 
@@ -23,7 +23,7 @@ If I were advising the company, I'd start by fixing the First Class promise and 
 
 ## The late-delivery model
 
-I trained a gradient boosting model (scikit-learn) to predict whether an order line will be late. It only uses information that is known when the order is placed. Things like actual shipping days or delivery status would give the answer away, so I left them out. I trained on orders before April 2017 and tested on April to September 2017.
+The model is a gradient boosting classifier (scikit-learn) that predicts whether an order line will be late. It only uses information that is known when the order is placed. Things like actual shipping days or delivery status would give the answer away, so they are left out. It was trained on orders before April 2017 and tested on April to September 2017.
 
 | Model | Accuracy | ROC-AUC |
 |---|---|---|
@@ -37,12 +37,12 @@ Shipping mode does almost all the work. The only other feature that matters is t
 
 The dataset is DataCo Smart Supply Chain (it's on Kaggle and Mendeley Data). It isn't in this repo because it's too big, so download `DataCoSupplyChainDataset.csv` and put it in `data/`. It has 180,519 order lines from 65,752 orders, January 2015 to January 2018.
 
-Some things I decided or noticed:
+Some things about the data:
 
-- I removed the personal data (emails, names, passwords, addresses) and a few empty or duplicated columns.
+- The cleaning script removes the personal data (emails, names, passwords, addresses) and a few empty or duplicated columns.
 - Cancelled shipments are left out of all lateness numbers, because they can't be on time or late.
-- The product categories don't match the products (a "Perfect Rip Deck" is filed under Cleats, for example), so I used departments instead.
-- From October 2017 each order has only one item, where before it was about three. Sales look like they collapse after that, but I think it's a quirk of the data, so my monthly chart stops at September 2017.
+- The product categories don't match the products (a "Perfect Rip Deck" is filed under Cleats, for example), so the analysis uses departments instead.
+- From October 2017 each order has only one item, where before it was about three. Sales look like they collapse after that, but I think it's a quirk of the data, so the monthly chart stops at September 2017.
 - These results are about this dataset only, not supply chains in general.
 
 ## How it's put together

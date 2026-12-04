@@ -1,101 +1,77 @@
-# Supply Chain Delivery & Profit Analysis
+# Supply chain delivery and profit analysis
 
-An end-to-end analytics project on a distributor's order data: SQL modelling, data-quality checks, and (in progress) a Power BI dashboard and a late-delivery prediction model.
+I wanted a project that looks like real work for a data or BI role, so I took a public dataset of a sports and outdoors distributor's orders and tried to answer one question: why are so many deliveries late, and where are we losing money?
 
-## The business question
+I'm still learning Python. I used Claude to help write the cleaning and modelling scripts, and I built the Power BI report myself and worked through the results.
 
-**Where is this company losing money and customer trust, and what would fix it?**
+![Overview page](dashboard/overview.png)
 
-I looked at two problems: deliveries that miss their promised dates, and order lines that lose money.
+![Delivery performance page](dashboard/delivery.png)
 
-## Key findings
+The Power BI file is in `dashboard/` and includes a copy of the data.
 
-| Finding | Evidence |
-|---|---|
-| **First Class shipping is late on every delivery.** It promises 1 day and consistently takes 2. | 100% late across 26,513 delivered order lines |
-| Promises are the problem, not speed. Standard Class promises 4 days and is late far less often. | Standard Class 39.8% late, Second Class 79.8%, Same Day 47.9% |
-| **Same Day shipping depends on a noon cut-off.** Orders placed before 12:00 are never late; orders from 12:00 onward are always late. | 4,628 lines, 0% late (before noon) vs 4,223 lines, 100% late (noon or later), to Sep 2017 |
-| **Geography does not explain lateness.** | Late rate is 56.8%-57.7% in all five markets |
-| **Roughly 1 in 5 order lines loses money**, in every department. | 17.7%-23.5% of lines are loss-making by department |
-| **Discounts don't explain the losses.** | 18.4% of lines lose money with no discount vs 19.0% at 20%+ |
-| Losses come from individual lines, not bad products. | Almost every product is net profitable overall |
+## What I found
 
-**Recommendation:** review the delivery promise for First Class (and Second Class), and make the Same Day cut-off visible to customers at checkout. Reset the promised time to match what the operation actually delivers, or fix the process behind it. Then investigate why about 18-19% of lines lose money, since discounting and geography are not the cause.
+- First Class shipping is late every time. It promises 1 day and takes 2 (26,513 order lines, all late).
+- Second Class is late 79.8% of the time, Same Day 47.9%, and Standard Class 39.8%. So the faster options are the ones that fail, which looks like a problem with the promises, not the trucks.
+- Same Day has a noon cut-off. Orders placed before 12:00 were never late (4,628 lines). Orders from 12:00 on were always late (4,223 lines). This is up to September 2017.
+- Region makes no difference. The late rate is between 56.8% and 57.7% in all five markets.
+- About 18.7% of order lines lose money, and it's about the same in every department. Discounts don't explain it: 18.4% of undiscounted lines lose money, against 19.0% for lines with 20% or more off.
+- Overall: 36.78M in sales, 3.97M in profit, a 10.8% margin, and 57.3% of delivered lines arrive late.
 
-## Data
+If I were advising the company, I'd start by fixing the First Class promise and making the Same Day cut-off clear at checkout. The loss-making lines need a closer look, since discounts and location don't explain them.
 
-- **Source:** DataCo Smart Supply Chain for Big Data Analysis (available on Kaggle and Mendeley Data). The raw file is **not** stored in this repo; download it and place `DataCoSupplyChainDataset.csv` in `data/`.
-- **Size:** 180,519 order lines across 65,752 orders, 20,652 customers and 118 products, January 2015 to January 2018.
-- These findings describe this dataset only. They are not claims about real-world supply chains.
+## The late-delivery model
 
-### Data-quality decisions
-
-- **Removed personal data** (emails, names, passwords, street addresses). It isn't needed and shouldn't be in a portfolio repo.
-- **Dropped** a fully empty column, a mostly empty zip code column, an image URL column, and three duplicated columns.
-- **Cancelled shipments are excluded from delivery metrics**, because a cancelled shipment can't be on time or late.
-- **Product categories are unreliable.** Each product has one category in the source data, but the pairings don't make sense (for example, a "Perfect Rip Deck" under Cleats). I used departments and avoided conclusions based on category names.
-- **The data changes shape from late 2017.** Orders up to September 2017 average about three items each; from October 2017 each order has one item. The apparent sales collapse after that point looks like a data artifact, not a real downturn, so trend analysis should be read with this in mind.
-
-## Late-delivery model
-
-A gradient-boosting classifier predicts whether an order line will be late, using only information available **at order time**. Anything that happens after shipping (actual days, delivery status, shipping date, order status) is excluded to avoid data leakage. The split is by time: trained on orders before April 2017 and tested on April-September 2017 (29,839 lines, 57.0% late).
+I trained a gradient boosting model (scikit-learn) to predict whether an order line will be late. It only uses information that is known when the order is placed. Things like actual shipping days or delivery status would give the answer away, so I left them out. I trained on orders before April 2017 and tested on April to September 2017.
 
 | Model | Accuracy | ROC-AUC |
 |---|---|---|
-| Always guess the majority class | 0.570 | 0.500 |
+| Always guess "late" | 0.570 | 0.500 |
 | Shipping mode only | 0.696 | 0.743 |
 | All order-time features | 0.724 | 0.775 |
 
-Shipping mode drives almost all the predictive power. The only other feature that matters is the time of day the order was placed, and that comes from the Same Day noon cut-off above. Market, region, department, customer segment, quantity, price and discount add essentially nothing. In plain terms, lateness in this data is a rule about the delivery promise, not something that varies with geography or product.
+Shipping mode does almost all the work. The only other feature that matters is the hour of the order, which comes from the Same Day cut-off. Market, region, department, price and discount add close to nothing. So I wouldn't oversell this model: lateness in this data follows a few rules.
 
-## Data model
+## About the data
 
-A star schema with one row per order line item in the fact table:
+The dataset is DataCo Smart Supply Chain (it's on Kaggle and Mendeley Data). It isn't in this repo because it's too big, so download `DataCoSupplyChainDataset.csv` and put it in `data/`. It has 180,519 order lines from 65,752 orders, January 2015 to January 2018.
+
+Some things I decided or noticed:
+
+- I removed the personal data (emails, names, passwords, addresses) and a few empty or duplicated columns.
+- Cancelled shipments are left out of all lateness numbers, because they can't be on time or late.
+- The product categories don't match the products (a "Perfect Rip Deck" is filed under Cleats, for example), so I used departments instead.
+- From October 2017 each order has only one item, where before it was about three. Sales look like they collapse after that, but I think it's a quirk of the data, so my monthly chart stops at September 2017.
+- These results are about this dataset only, not supply chains in general.
+
+## How it's put together
+
+The data is split into a star schema: one fact table of order lines and four dimension tables (customer, product, location, date). The SQL uses joins, CTEs and window functions, and it runs on both DuckDB and PostgreSQL.
 
 ```
-                dim_customer
-                     |
-dim_product --- fact_order_item --- dim_location
-                     |
-                  dim_date
+notebooks/01_clean_and_model.py   cleans the raw file and builds the tables
+sql/01_schema.sql                 PostgreSQL table definitions
+sql/02_analysis.sql               six queries, one per business question
+scripts/02_load_to_supabase.py    loads the tables into Supabase
+scripts/03_run_analysis.py        runs the SQL locally and saves results to reports/
+scripts/04_train_model.py         trains and tests the model
+dashboard/                        Power BI file and screenshots
 ```
 
-## Repository structure
+To run it:
 
 ```
-data/         raw and processed data (not tracked in Git)
-notebooks/    01_clean_and_model.py   clean the raw file and build the star schema
-sql/          01_schema.sql           PostgreSQL table definitions
-              02_analysis.sql         six business-question queries
-scripts/      02_load_to_supabase.py  load the tables into PostgreSQL (Supabase)
-              03_run_analysis.py      run the SQL locally with DuckDB
-              04_train_model.py       train and evaluate the late-delivery model
-reports/      CSV outputs of each query
-```
-
-## How to run it
-
-```bash
 pip install pandas duckdb psycopg2-binary scikit-learn
-python notebooks/01_clean_and_model.py     # builds data/processed/*.csv
-python scripts/03_run_analysis.py          # runs the SQL, writes reports/*.csv
-python scripts/04_train_model.py           # trains the model, writes reports/model_*.csv
+python notebooks/01_clean_and_model.py
+python scripts/03_run_analysis.py
+python scripts/04_train_model.py
 ```
 
-The SQL queries use CTEs, joins, and window functions (moving averages, `LAG`, `RANK`) and run on both DuckDB and PostgreSQL.
+Tools: Python, SQL, PostgreSQL, DuckDB, Supabase, Power BI, Git.
 
-## Tech stack
+## Still to do
 
-Python (pandas, scikit-learn), SQL (PostgreSQL / DuckDB), Supabase, Power BI, Git and GitHub.
+I've created the tables in Supabase but haven't loaded the data yet, so everything currently runs locally. Connecting Power BI to Supabase is the next step, and after that I want to add a third dashboard page on the loss-making lines.
 
-## Status
-
-- [x] Data cleaning and star-schema modelling
-- [x] SQL analysis (six business questions)
-- [ ] Power BI dashboard (in progress)
-- [x] Late-delivery prediction model
-- [ ] Load into Supabase and connect Power BI to it
-
-## Author
-
-Built by Sinazo. GitHub: [Sinazo-Mighty](https://github.com/Sinazo-Mighty)
+Sinazo - [GitHub](https://github.com/Sinazo-Mighty)

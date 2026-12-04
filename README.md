@@ -4,9 +4,9 @@ I wanted a project that looks like real work for a data or BI role, so I took a 
 
 I'm still learning Python, and this project is where I've been putting SQL, data modelling and Power BI into practice.
 
-![Overview page](dashboard/overview.png)
+![Overview page](dashboard/overview.PNG)
 
-![Delivery performance page](dashboard/delivery.png)
+![Delivery performance page](dashboard/delivery.PNG)
 
 The Power BI file is in `dashboard/` and includes a copy of the data.
 

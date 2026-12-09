@@ -1,9 +1,4 @@
-"""
-Step 3: run the SQL analysis locally on the processed CSVs (no database needed).
-Run from the repo root:  py -3.13 scripts/03_run_analysis.py
-Needs:  py -3.13 -m pip install duckdb pandas
-Prints each result and saves it as a CSV in reports/ (handy for Power BI and your README).
-"""
+
 import re
 from pathlib import Path
 

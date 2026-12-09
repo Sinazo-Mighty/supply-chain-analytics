@@ -1,19 +1,4 @@
-"""
-Step 4: predict whether an order line will be delivered late.
-Run from the repo root:  py -3.13 scripts/04_train_model.py
-Needs:  py -3.13 -m pip install scikit-learn pandas
 
-Design choices (explain these in your README):
-- Only features known AT ORDER TIME are used. Anything that happens after
-  shipping (actual days, delivery status, shipping date, order status) would
-  leak the answer, so it is excluded.
-- Cancelled shipments are excluded (they can't be late), and so is data after
-  Sep 2017, where the dataset changes shape.
-- The split is by time: train on the earlier orders, test on the later ones,
-  like real forecasting.
-- Results are compared with two baselines: always guessing the majority class,
-  and a model that only knows the shipping mode.
-"""
 from pathlib import Path
 
 import pandas as pd

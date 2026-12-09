@@ -1,9 +1,4 @@
-"""
-Step 1: clean the raw DataCo file and split it into a star schema.
-Run from the repo root:  python notebooks/01_clean_and_model.py
-Input : data/DataCoSupplyChainDataset.csv
-Output: data/processed/*.csv  (one file per table, ready to load into Postgres)
-"""
+
 from pathlib import Path
 import pandas as pd
 
@@ -15,11 +10,7 @@ df = pd.read_csv(RAW, encoding="latin-1")
 print(f"Raw: {df.shape[0]:,} rows x {df.shape[1]} columns")
 
 # ---- 1. Cleaning decisions ----------------
-# PII: not needed for analysis, and it shouldn't sit in a portfolio repo.
-# Empty/useless: Product Description is 100% null, Order Zipcode ~86% null,
-#   Product Image is just a URL.
-# Duplicates: 'Benefit per order' = 'Order Profit Per Order'; Customer Id =
-#   Order Customer Id; Order Item Cardprod Id = Product Card Id.
+
 drop_cols = [
     "Customer Email", "Customer Fname", "Customer Lname", "Customer Password",
     "Customer Street", "Product Description", "Order Zipcode", "Product Image",
